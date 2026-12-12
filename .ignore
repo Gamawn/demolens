@@ -1,0 +1,3 @@
+# Keeps ripgrep-based search out of build output and the test copy of the library.
+/target
+/.demolens-dev

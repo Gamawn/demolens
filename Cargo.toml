@@ -1,0 +1,52 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/core",
+    "crates/cli",
+    "crates/app",
+    "vendor/demoparser/parser",
+    "vendor/demoparser/csgoproto",
+]
+default-members = ["crates/core", "crates/cli", "crates/app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+demolens_core = { path = "crates/core" }
+parser = { path = "vendor/demoparser/parser" }
+ahash = "0.8"
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+zstd = "0.13"
+flate2 = "1"
+memmap2 = "0.9"
+ureq = { version = "3", features = ["json"] }
+crossbeam-channel = "0.5"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+regex = "1"
+rayon = "1"
+clap = { version = "4", features = ["derive"] }
+
+# The parser is unusably slow without optimisations; keep it fast in dev builds too.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package.parser]
+opt-level = 3
+overflow-checks = false
+
+[profile.dev.package.csgoproto]
+opt-level = 3
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "thin"
+overflow-checks = false

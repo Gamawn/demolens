@@ -1,0 +1,24 @@
+# build output and the local test copy of the real match library
+/target
+/.demolens-dev
+# screenshots of real matches: real nicks and local paths
+/docs/screenshots
+# demos
+*.dem
+*.dem.zst
+*.dem.gz
+*.dem.bz2
+# app data, in case a data dir is ever placed inside the repo
+config.json
+library.json
+match.bin.zst
+analysis.json
+demolens_*.json
+# local settings and secrets
+.env
+.env.*
+/.claude/settings.local.json
+*.log
+.vs/
+.vscode/
+.idea/
