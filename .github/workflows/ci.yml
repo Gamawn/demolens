@@ -2,15 +2,41 @@ name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: &docs
+      - '**.md'
+      - 'docs/**'
+      - '.claude/**'
+      - LICENSE
   pull_request:
+    paths-ignore: *docs
+  workflow_dispatch:
+
 permissions:
   contents: read
+
+# a new push to a pull request replaces its running check; runs on main always finish
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+# The three builds share no artifacts (check, dev and release profiles), so they run in parallel.
 jobs:
   check:
+    name: ${{ matrix.name }}
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: clippy
+            run: cargo clippy --config .github/ci.toml --locked -p demolens_core -p demolens -p demolens-cli --all-targets --no-deps -- -D warnings
+          - name: test
+            run: cargo test --config .github/ci.toml --locked
     steps:
       - uses: actions/checkout@v4
       - name: Toolchain
@@ -18,9 +44,25 @@ jobs:
           rustup toolchain install 1.100.1 --profile minimal --component clippy
           rustup default 1.100.1
       - uses: Swatinem/rust-cache@v2
-      - name: Clippy
-        run: cargo clippy --locked -p demolens_core -p demolens -p demolens-cli --all-targets --no-deps -- -D warnings
-      - name: Test
-        run: cargo test --locked
-      - name: Release build
+        with:
+          key: ${{ matrix.name }}-${{ hashFiles('.github/ci.toml') }}
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Run
+        run: ${{ matrix.run }}
+
+  # thin LTO makes this the heaviest build, and pull requests are already compiled by the jobs above
+  release:
+    if: github.event_name != 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal
+          rustup default 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build
         run: cargo build --release --locked

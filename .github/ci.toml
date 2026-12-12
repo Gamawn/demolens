@@ -1,0 +1,16 @@
+# Cargo settings for CI only, passed with --config. The dev profile in Cargo.toml optimises the
+# parser and all dependencies so that debug builds can parse real demos. The tests parse none, so
+# in CI that only costs build time.
+[profile.dev]
+opt-level = 0
+debug = false
+incremental = false
+
+[profile.dev.package.parser]
+opt-level = 0
+
+[profile.dev.package.csgoproto]
+opt-level = 0
+
+[profile.dev.package."*"]
+opt-level = 0
